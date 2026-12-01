@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>直笛指法挑戰 - 中央C到高音D</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; }
+  body { font-family:"Microsoft JhengHei","Segoe UI",sans-serif; background:#1e293b; color:#f1f5f9;
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  header { width:100%; padding:14px; text-align:center; background:#0f172a; }
+  header h1 { font-size:22px; }
+  #statsBar { display:flex; justify-content:center; gap:24px; margin-top:8px; font-size:16px; color:#94a3b8; flex-wrap:wrap; align-items:center; }
+  #scoreNow, #failNow { color:#fbbf24; font-weight:bold; }
+  #countBar { width:min(680px,90%); height:10px; background:#334155; border-radius:4px; margin:10px auto 0; }
+  #countFill { height:100%; width:100%; background:#22c55e; border-radius:4px; transition:width 5s linear; }
+  #countFill.warn { background:#fbbf24; } #countFill.danger { background:#ef4444; }
+  #pauseBtn, #restartGame, #endGame { padding:6px 14px; font-size:13px; border:none; border-radius:8px;
+    background:#334155; color:#94a3b8; cursor:pointer; margin-right:6px; }
+  #pauseBtn:hover, #restartGame:hover, #endGame:hover { background:#475569; color:#fff; }
+  #endGame { background:#7f1d1d; color:#fca5a5; }
+  #endGame:hover { background:#b91c1c; color:#fff; }
+  #preCount { position:fixed; inset:0; background:rgba(15,23,42,.88); display:flex;
+    flex-direction:column; align-items:center; justify-content:center; z-index:60; }
+  #preNum { font-size:140px; font-weight:bold; color:#fff; line-height:1; }
+  #preTip { margin-top:10px; font-size:20px; color:#94a3b8; }
+
+  .panel { width:min(860px,96vw); margin:22px auto; background:#fff; color:#0f172a;
+           border-radius:18px; padding:22px 18px 28px; box-shadow:0 10px 30px rgba(0,0,0,.45); text-align:center; }
+
+  #login h2 { font-size:26px; margin-bottom:8px; }
+  #login p { color:#475569; margin-bottom:12px; }
+  #idInput { font-size:28px; width:220px; text-align:center; letter-spacing:6px; padding:10px;
+             border:2px solid #94a3b8; border-radius:10px; }
+  #idInput:focus { outline:none; border-color:#0ea5e9; }
+  #btnStart { margin-top:20px; padding:14px 44px; font-size:20px; border:none; border-radius:10px;
+              background:#0ea5e9; color:#fff; cursor:pointer; font-weight:bold; }
+  #btnStart:hover { background:#0284c7; }
+  #idError { color:#dc2626; font-size:15px; min-height:22px; margin-top:10px; }
+  .miniBtn { margin-top:26px; padding:6px 14px; font-size:13px; border:none; border-radius:8px;
+             background:#e2e8f0; color:#64748b; cursor:pointer; margin-right:6px; }
+  #modeRow { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  #modeRow button { padding:10px 20px; font-size:16px; border:2px solid #94a3b8; background:#fff;
+                    border-radius:8px; cursor:pointer; color:#0f172a; }
+  #modeRow button.on { background:#0ea5e9; border-color:#0ea5e9; color:#fff; font-weight:bold; }
+
+  /* 答題 */
+  #stage { display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  #staffBox { flex:0 1 400px; display:flex; flex-direction:column; align-items:center; }
+  #solfaHint { display:inline-block; min-height:40px; font-size:34px; font-weight:bold; color:#b45309;
+               position:relative; left:2px; white-space:nowrap; }
+  #fingBox { flex:0 0 340px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+             min-height:250px; }
+  #fingBox .hint { color:#94a3b8; font-size:15px; }
+  #fingTitle { font-size:19px; font-weight:bold; color:#b91c1c; margin-bottom:6px; }
+  #fingSvg { width:200px; }
+  #waitNote { color:#64748b; font-size:14px; margin-top:4px; }
+  #passBtn { margin-top:14px; padding:18px 60px; font-size:26px; border:none; border-radius:12px;
+             background:#22c55e; color:#fff; cursor:pointer; font-weight:bold; }
+  #passBtn:hover { background:#16a34a; }
+  #passBtn:disabled { opacity:.3; cursor:default; }
+  #qFeedback { min-height:32px; margin-top:10px; font-size:19px; font-weight:bold; }
+  #qFeedback.ok { color:#15803d; } #qFeedback.no { color:#b91c1c; }
+  #nextQ { margin-top:4px; padding:12px 38px; font-size:18px; border:none; border-radius:10px;
+           background:#0ea5e9; color:#fff; cursor:pointer; display:none; }
+  #nextQ:hover { background:#0284c7; }
+
+  /* 結果 */
+  #result h2 { font-size:28px; }
+  .statGrid { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:20px 0 10px; }
+  .stat { background:#0f172a; color:#f1f5f9; border-radius:14px; padding:16px 22px; min-width:140px; }
+  .stat .val { font-size:26px; font-weight:bold; }
+  .stat .lbl { font-size:13px; color:#94a3b8; margin-top:4px; }
+  .stat.good { color:#4ade80; } .stat.bad { color:#f87171; }
+  .btnRow { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+  /* 紀錄 */
+  #records h2 { font-size:24px; }
+  .verBtn { padding:12px 26px; font-size:18px; border-radius:10px; border:2px solid #94a3b8;
+            background:transparent; cursor:pointer; color:#0f172a; vertical-align:middle; margin-left:8px; opacity:.6; }
+  .verBtn.on { background:#f59e0b; color:#fff; font-weight:bold; opacity:1; }
+  #recordsSub { color:#475569; font-size:15px; }
+  #filterRow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:14px 0 8px; }
+  .fcol { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .fsub { height:42px; display:flex; align-items:center; }
+  #filterRow button { width:128px; padding:10px 4px; font-size:15px; border:2px solid #94a3b8; background:#fff;
+                      border-radius:8px; cursor:pointer; color:#0f172a; }
+  #filterRow button.on { background:#0ea5e9; border-color:#0ea5e9; color:#fff; font-weight:bold; }
+  #filterRow select { font-size:14px; width:128px; padding:8px 4px; border-radius:8px; border:2px solid #94a3b8; text-align:center; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:17px; }
+  th, td { border-bottom:1px solid #e2e8f0; padding:10px 6px; }
+  th { background:#0f172a; color:#f1f5f9; font-size:15px; }
+  tr.boundary td { border-bottom:3px solid rgba(51,65,85,.8); }
+  td.me { font-weight:bold; color:#0284c7; }
+  #noData { color:#64748b; margin:16px 0; font-size:16px; }
+  #backButtons { margin-top:18px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #backButtons button { padding:12px 28px; font-size:17px; border:none; border-radius:10px; cursor:pointer; }
+  #backResult { background:#0ea5e9; color:#fff; }
+  #backHome { background:#334155; color:#fff; }
+
+  /* 後台 */
+  #admin h2 { font-size:24px; }
+  #filterRow2 { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
+  #filterRow2 button { width:128px; padding:10px 4px; font-size:15px; border:2px solid #94a3b8; background:#fff;
+                       border-radius:8px; cursor:pointer; color:#0f172a; }
+  #filterRow2 button.on { background:#0ea5e9; border-color:#0ea5e9; color:#fff; font-weight:bold; }
+  .hidden { display:none !important; }
+  #keypad { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:16px auto 0; max-width:280px; }
+  #keypad button { flex:0 0 64px; height:52px; font-size:24px; font-weight:bold; border:2px solid #94a3b8;
+                   background:#fff; border-radius:10px; cursor:pointer; color:#0f172a; }
+  #keypad button:hover { background:#0ea5e9; border-color:#0ea5e9; color:#fff; }
+  #keypad button.kdel { background:#e2e8f0; color:#b91c1c; }
+
+  /* 麥克風偵測彈窗 */
+  #micGate { position:fixed; inset:0; background:rgba(15,23,42,.92); z-index:200;
+    display:flex; align-items:center; justify-content:center; padding:16px; }
+  #micGate .box { background:#fff; color:#0f172a; border-radius:16px; padding:24px 22px;
+    width:min(460px,94vw); text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+  #micGate h3 { font-size:22px; margin-bottom:10px; }
+  #micGateStatus { color:#475569; font-size:15px; line-height:1.6; min-height:44px; }
+  #micMeterWrap { height:14px; background:#e2e8f0; border-radius:7px; margin:14px 0; overflow:hidden; }
+  #micMeter { height:100%; width:0%; background:#22c55e; transition:width .08s linear; }
+  #micGate .gbtn { padding:12px 22px; font-size:16px; border:none; border-radius:10px; cursor:pointer;
+    font-weight:bold; margin:6px 4px; }
+  #micTestBtn { background:#0ea5e9; color:#fff; }
+  #micDoneBtn { background:#22c55e; color:#fff; }
+  #micSkipBtn { background:#e2e8f0; color:#475569; }
+  .guestBtn { margin-top:14px; padding:12px 30px; font-size:17px; border:2px dashed #94a3b8;
+    background:#fff; color:#475569; border-radius:10px; cursor:pointer; }
+  .guestBtn:hover { border-color:#0ea5e9; color:#0ea5e9; }
+  #fingDigits { font-size:19px; font-weight:bold; color:#b45309; margin-top:6px; }
+  .guestNotice { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:10px;
+    padding:10px 14px; font-size:15px; margin:12px 0; }
+  .recSource { color:#64748b; font-size:13px; margin-top:6px; }
+</style>
+</head>
+<body>
+<div id="micGate">
+  <div class="box">
+    <h3>🎤 麥克風偵測</h3>
+    <div id="micGateStatus">正在偵測麥克風裝置…</div>
+    <div id="micMeterWrap"><div id="micMeter"></div></div>
+    <div>
+      <button id="micTestBtn" class="gbtn">🎤 允許並測試麥克風</button>
+      <button id="micDoneBtn" class="gbtn hidden">✔ 完成，開始使用</button>
+    </div>
+    <button id="micSkipBtn" class="gbtn">略過（不使用收音判定）</button>
+    <div style="font-size:13px;color:#94a3b8;margin-top:10px;">測試連線後，遊戲中會自動偵測吹奏音高，吹對自動通過。</div>
+  </div>
+</div>
+<div id="preCount" class="hidden">
+  <div id="preNum">3</div>
+  <div id="preTip">準備直笛…</div>
+</div>
+<header>
+  <h1>🎼 直笛指法挑戰 🎼</h1>
+  <div id="statsBar" class="hidden">
+    <div>第 <span id="qNum">1</span> / <span id="qTotal">9</span> 題</div>
+    <div>通過：<span id="scoreNow">0</span></div>
+    <div>失誤：<span id="failNow">0</span></div>
+    <div>及格反應時間總計：<span id="sumTime">0.0 秒</span></div>
+    <button id="pauseBtn">⏸ 暫停</button>
+    <button id="restartGame">🔄 重新開始</button>
+    <button id="endGame">🏠 回到首頁</button>
+  </div>
+  <div id="countBar"><div id="countFill"></div></div>
+</header>
+
+<!-- 登入 -->
+<div id="login" class="panel">
+  <h2>挑戰開始前請填寫學號</h2>
+  <p>學號共 5 位數字：第 1 位＝年級、第 2 位＝0、第 3 位＝班級、後 2 位＝座號</p>
+  <p style="color:#b91c1c;">遊戲規則：五線譜出現音符後，學生吹出該音，吹對時按「✔ 通過」。<br>
+  每題限時 5 秒（第 2 秒時會顯示唱名提示）；超過 5 秒＝失誤 1 次（計分加 10 秒），並顯示指法提示<br>
+  指法為英式（巴洛克）直笛</p>
+  <input id="idInput" inputmode="numeric" maxlength="5" placeholder="例：30610">
+  <div id="keypad"></div>
+  <div id="modeRow">
+    <button id="mNormal" class="on">進階版（含降B、升F、高音E、高音F，13題）</button>
+    <button id="mSimple">初階版（中央C～高音D，9題）</button>
+  </div>
+  <div id="idError"></div>
+  <button id="btnStart">開始挑戰</button>
+  <div class="guestNotice" style="text-align:left;">訪客遊玩：不用填學號，可直接體驗；但成績<b>不會儲存</b>、也不會列入共用成績。</div>
+  <div><button id="btnGuest" class="guestBtn">👤 訪客遊玩（不填學號）</button></div>
+  <div id="clsInfo" style="color:#64748b;font-size:15px;min-height:22px;"></div>
+  <button id="homeRecords" class="miniBtn">觀看成績紀錄</button>
+  <button id="homeAdmin" class="miniBtn">後台刪除資料</button>
+  <button id="autoBtn" class="miniBtn">🎵 自動出題：關</button>
+  <button id="micBtn" class="miniBtn">🎤 收音判定：關</button>
+</div>
+
+<!-- 答題 -->
+<div id="card" class="panel hidden">
+  <div id="stage">
+    <div id="staffBox">
+      <span id="svgWrap" style="width:100%;max-width:400px;display:inline-block;">
+        <span id="solfaHintWrap" style="display:block;width:100%;">
+        <span id="solfaHint"></span>
+      </span>
+      <svg id="staff" viewBox="0 0 320 230" style="width:100%;max-width:400px;"></svg>
+      </span>
+    </div>
+    <div id="fingBox">
+      <div class="hint" id="fingHint">5 秒內吹對並按「通過」！</div>
+    </div>
+  </div>
+    <div>
+    <button id="passBtn">✔ 通過</button>
+  </div>
+  <div id="micStatus" style="font-size:14px;color:#64748b;min-height:20px;"></div>
+  <div id="qFeedback"></div>
+  <button id="nextQ">下一題 →</button>
+</div>
+
+<!-- 結果 -->
+<div id="result" class="panel hidden">
+  <h2>🏁 挑戰完成！</h2>
+  <div class="statGrid">
+    <div class="stat good" id="passBox"><div class="val" id="passVal">0/9</div><div class="lbl">通過題數</div></div>
+    <div class="stat" id="failBox"><div class="val" id="failVal">0</div><div class="lbl">失誤次數</div></div>
+    <div class="stat"><div class="val" id="sumVal">0.0 秒</div><div class="lbl">及格反應時間總計</div></div>
+    <div class="stat"><div class="val" id="finalScore">0.0 秒</div><div class="lbl">計分時間<br>(失誤1次+10秒)</div></div>
+    <div class="stat"><div class="val" id="triesVal">1</div><div class="lbl">挑戰次數</div></div>
+    <div class="stat"><div class="val" id="bestVal">—</div><div class="lbl">最高紀錄</div></div>
+  </div>
+  <div id="adjInfo" style="font-size:16px;color:#94a3b8;margin:6px 0 20px;line-height:1.7;"></div>
+  <div class="btnRow">
+    <button id="btnAgain" style="padding:14px 34px;font-size:18px;border:none;border-radius:10px;background:#0ea5e9;color:#fff;cursor:pointer;">🔄 再挑戰一次</button>
+    <button id="btnSwitch" style="padding:14px 34px;font-size:18px;border:none;border-radius:10px;background:#334155;color:#fff;cursor:pointer;">👤 換人挑戰</button>
+    <button id="btnRecords" style="padding:14px 34px;font-size:18px;border:none;border-radius:10px;background:#f59e0b;color:#fff;cursor:pointer;">📋 查看成績紀錄</button>
+  </div>
+</div>
+
+<!-- 紀錄 -->
+<div id="records" class="panel hidden">
+  <h2>📋 成績紀錄
+    <span style="margin-left:14px;">
+      <button id="rVNormal" class="verBtn">進階版</button>
+      <button id="rVSimple" class="verBtn">初階版</button>
+    </span>
+  </h2>
+  <div id="recordsSub" style="color:#475569;font-size:15px;"></div>
+  <div id="filterRow">
+    <div class="fcol"><button id="fClass">班級範圍</button><div class="fsub"><select id="rClsSel"></select></div></div>
+    <div class="fcol"><button id="fGrade">全年級範圍</button><div class="fsub"><select id="rGradeSel"></select></div></div>
+    <div class="fcol"><button id="fSchool">全校範圍</button><div class="fsub"></div></div>
+    <div class="fcol"><button id="sSeat">依座號排</button><div class="fsub"></div></div>
+    <div class="fcol"><button id="sScore">依分數排</button><div class="fsub"></div></div>
+  </div>
+  <div id="tableBox"></div>
+  <div id="noData"></div>
+  <div id="backButtons">
+    <button id="backResult">返回結果</button>
+    <button id="backHome">回首頁</button>
+  </div>
+  <div style="margin-top:30px;text-align:center;">
+    <button id="recAdmin" class="miniBtn">後台刪除資料</button>
+  </div>
+</div>
+
+<!-- 後台 -->
+<div id="admin" class="panel hidden">
+  <h2>🔒 後台刪除資料</h2>
+  <div id="admGate">
+    <p style="color:#475569;margin:14px 0;">請輸入後台密碼</p>
+    <input id="admPwd" type="password" maxlength="32" placeholder="請輸入後台密碼"
+      style="font-size:22px;padding:10px;border:2px solid #94a3b8;border-radius:8px;text-align:center;letter-spacing:5px;">
+    <div id="admMsg" style="color:#b91c1c;font-size:15px;min-height:22px;margin-top:10px;"></div>
+    <button id="admEnter" style="margin-top:10px;padding:12px 34px;font-size:18px;border:none;border-radius:10px;background:#dc2626;color:#fff;cursor:pointer;">確認進入</button>
+  </div>
+  <div id="admPanel" class="hidden">
+    <p style="color:#475569;font-size:15px;margin-top:6px;">可依班級／年級／全校排列後，一筆一筆刪除資料</p>
+    <div id="filterRow2">
+      <button id="aAll">全校（全部資料）</button>
+      <button id="aGrade">年級</button>
+      <button id="aClass">班級</button>
+      <button id="aSeat">依座號排</button>
+      <button id="aScore">依分數排</button>
+    </div>
+    <div style="display:flex;justify-content:center;margin:10px 0;gap:24px;align-items:center;">
+      <select id="aClsSel" style="font-size:16px;padding:8px 12px;border-radius:8px;border:2px solid #94a3b8;display:none;"></select>
+    </div>
+    <div id="aTableBox"></div>
+    <div id="aNoData" style="color:#64748b;margin:12px 0;"></div>
+    <div id="backupBox" style="margin-top:22px;padding-top:16px;border-top:2px dashed #cbd5e1;">
+      <p style="color:#475569;font-size:15px;margin-bottom:10px;">紀錄備份：匯出成檔案保存，重裝瀏覽器或換電腦後再匯入</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnExport" style="padding:10px 18px;font-size:15px;border:none;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;">⬇ 匯出備份</button>
+        <button id="btnImportMerge" style="padding:10px 18px;font-size:15px;border:none;border-radius:8px;background:#22c55e;color:#fff;cursor:pointer;">⬆ 合併備份</button>
+        <button id="btnImportReplace" style="padding:10px 18px;font-size:15px;border:none;border-radius:8px;background:#f59e0b;color:#fff;cursor:pointer;">⬆ 覆蓋還原</button>
+      </div>
+      <input type="file" id="backupFile" accept=".json,application/json" class="hidden">
+      <div id="backupMsg" style="color:#b91c1c;font-size:14px;min-height:20px;margin-top:8px;"></div>
+    </div>
+    <div id="backButtons">
+      <button id="aBack" style="background:#0ea5e9;color:#fff;">返回</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // 英式（巴洛克）直笛指法
+  // ● 完全按住　◐ 半按（拇指）　○ 放開（順序：0,1,2,3 | 4,5,6,7；0 為背面拇指孔，左手）
+  var NOTES = {
+    "C4": {name:"C", sol:"Do",   acc:"",  fing:"●●●●●●●●"},
+    "D4": {name:"D", sol:"Re",   acc:"",  fing:"●●●●●●●○"},
+    "E4": {name:"E", sol:"Mi",   acc:"",  fing:"●●●●●●○○"},
+    "F4": {name:"F", sol:"Fa",   acc:"",  fing:"●●●●●○●●"},
+    "G4": {name:"G", sol:"Sol",  acc:"",  fing:"●●●●○○○○"},
+    "A4": {name:"A", sol:"La",   acc:"",  fing:"●●●○○○○○"},
+    "B4": {name:"B", sol:"Si",   acc:"",  fing:"●●○○○○○○"},
+    "C5": {name:"C", sol:"Do",   acc:"",  fing:"●○●○○○○○"},
+    "D5": {name:"D", sol:"Re",   acc:"",  fing:"○○●○○○○○"},
+    "Bb4":{name:"B♭",sol:"降Si", acc:"♭", fing:"●●○●●○○○"},
+    "F#4":{name:"F♯",sol:"升Fa", acc:"♯", fing:"●●●○●●●○"},
+    "E5": {name:"E", sol:"Mi",   acc:"",  fing:"◐●●●●●○○"},
+    "F5": {name:"F", sol:"Fa",   acc:"",  fing:"◐●●●●○●●"}
+  };
+  var SIMPLE_ = ["C4","D4","E4","F4","G4","A4","B4","C5","D5"];          // 初階版 9 題
+  var NORMAL_ = ["C4","D4","E4","F4","G4","A4","B4","C5","D5","Bb4","F#4","E5","F5"]; // 進階版 13 題
+  var LIMIT = 5000, PENALTY = 10;
+  var STORE_KEY = "recorderFingeringRecords_v2";
+  var API = "/.netlify/functions/";
+  var GAME = "recorder";
+  var serverRecs = null;
+  var adminEntries = [];
+  var adminPwd = "";
+
+  function $(id){ return document.getElementById(id); }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  // ---------- 五線譜 ----------
+  var STEP = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+  var ACC = {};
+  function parse(p){
+    var letter = p[0], rest = p.slice(1);
+    var alt = 0, oct;
+    if (rest[0]==="b"){ alt=-1; rest=rest.slice(1); }
+    else if (rest[0]==="#"){ alt=1; rest=rest.slice(1); }
+    oct = +rest;
+    return { letter:letter, alt:alt, oct:oct };
+  }
+  var LINE_GAP = 18, topY = 110, bottomY = topY + 4*LINE_GAP, stepY = LINE_GAP/2;
+  // Treble clef path（維基百度百科/Wikimedia "Treble clef.svg"，G 記號標準形）
+  var CLEF_PATH = "M 2002,7851 C 1941,7868 1886,7906 1835,7964 C 1784,8023 1759,8088 1759,8158 C 1759,8202 1774,8252 1803,8305 C 1832,8359 1876,8398 1933,8423 C 1952,8427 1961,8437 1961,8451 C 1961,8456 1954,8461 1937,8465 C 1846,8442 1771,8393 1713,8320 C 1655,8246 1625,8162 1623,8066 C 1626,7963 1657,7867 1716,7779 C 1776,7690 1853,7627 1947,7590 L 1878,7235 C 1724,7363 1599,7496 1502,7636 C 1405,7775 1355,7926 1351,8089 C 1353,8162 1368,8233 1396,8301 C 1424,8370 1466,8432 1522,8489 C 1635,8602 1782,8661 1961,8667 C 2022,8663 2087,8652 2157,8634 L 2002,7851 z M 2074,7841 L 2230,8610 C 2384,8548 2461,8413 2461,8207 C 2452,8138 2432,8076 2398,8021 C 2365,7965 2321,7921 2265,7889 C 2209,7857 2146,7841 2074,7841 z M 1869,6801 C 1902,6781 1940,6746 1981,6697 C 2022,6649 2062,6592 2100,6528 C 2139,6463 2170,6397 2193,6330 C 2216,6264 2227,6201 2227,6143 C 2227,6118 2225,6093 2220,6071 C 2216,6035 2205,6007 2186,5988 C 2167,5970 2143,5960 2113,5960 C 2053,5960 1999,5997 1951,6071 C 1914,6135 1883,6211 1861,6297 C 1838,6384 1825,6470 1823,6557 C 1828,6656 1844,6737 1869,6801 z M 1806,6859 C 1761,6697 1736,6532 1731,6364 C 1732,6256 1743,6155 1764,6061 C 1784,5967 1813,5886 1851,5816 C 1888,5746 1931,5693 1979,5657 C 2022,5625 2053,5608 2070,5608 C 2083,5608 2094,5613 2104,5622 C 2114,5631 2127,5646 2143,5666 C 2262,5835 2322,6039 2322,6277 C 2322,6390 2307,6500 2277,6610 C 2248,6719 2205,6823 2148,6920 C 2090,7018 2022,7103 1943,7176 L 2024,7570 C 2068,7565 2098,7561 2115,7561 C 2191,7561 2259,7577 2322,7609 C 2385,7641 2439,7684 2483,7739 C 2527,7793 2561,7855 2585,7925 C 2608,7995 2621,8068 2621,8144 C 2621,8262 2590,8370 2528,8467 C 2466,8564 2373,8635 2248,8681 C 2256,8730 2270,8801 2291,8892 C 2311,8984 2326,9057 2336,9111 C 2346,9165 2350,9217 2350,9268 C 2350,9347 2331,9417 2293,9479 C 2254,9541 2202,9589 2136,9623 C 2071,9657 1999,9674 1921,9674 C 1811,9674 1715,9643 1633,9582 C 1551,9520 1507,9437 1503,9331 C 1506,9284 1517,9240 1537,9198 C 1557,9156 1584,9122 1619,9096 C 1653,9069 1694,9055 1741,9052 C 1780,9052 1817,9063 1852,9084 C 1886,9106 1914,9135 1935,9172 C 1955,9209 1966,9250 1966,9294 C 1966,9353 1946,9403 1906,9444 C 1866,9485 1815,9506 1754,9506 L 1731,9506 C 1770,9566 1834,9597 1923,9597 C 1968,9597 2014,9587 2060,9569 C 2107,9550 2146,9525 2179,9493 C 2212,9461 2234,9427 2243,9391 C 2260,9350 2268,9293 2268,9222 C 2268,9174 2263,9126 2254,9078 C 2245,9031 2231,8968 2212,8890 C 2193,8813 2179,8753 2171,8712 C 2111,8727 2049,8735 1984,8735 C 1875,8735 1772,8713 1675,8668 C 1578,8623 1493,8561 1419,8481 C 1346,8401 1289,8311 1248,8209 C 1208,8108 1187,8002 1186,7892 C 1190,7790 1209,7692 1245,7600 C 1281,7507 1327,7419 1384,7337 C 1441,7255 1500,7180 1561,7113 C 1623,7047 1704,6962 1806,6859 z ";
+  var svgNS = "http://www.w3.org/2000/svg";
+  function setAttrs(el,a){ for(var k in a) el.setAttribute(k,a[k]); }
+  function drawStaff(pitch){
+    var svg = $("staff"); svg.innerHTML = "";
+    for (var i=0;i<5;i++){
+      var ln = document.createElementNS(svgNS,"line");
+      setAttrs(ln,{x1:8,y1:topY+i*LINE_GAP,x2:312,y2:topY+i*LINE_GAP,stroke:"#0f172a","stroke-width":"2.4"});
+      svg.appendChild(ln);
+    }
+    // 高音譜記號：位置調低，讓起筆繞圈的下緣貼齊第一線
+    // 高音譜記號：採用維基百科「Treble」圖示的標準形狀與定位（G線對齊第二線）
+    var clef = document.createElementNS(svgNS,"path");
+    setAttrs(clef,{d:CLEF_PATH, transform:"matrix(0.03048,0,0,0.03048,-20.2,-84.4)",
+      fill:"#0f172a"});
+    svg.appendChild(clef);
+    var pr = parse(pitch);
+    // 升降記號不改變音符的線上位置（升F 仍在第一間、降B 仍在第三線）
+    var off = pr.oct*7 + STEP[pr.letter] - 30;
+    var cy = bottomY - off*stepY, cx = 200;
+    var lowest = off % 2 === 0 ? off : off + 1;
+    for (var m = lowest; m <= -2; m += 2) addLedger(svg, bottomY - m*stepY);
+    var g = document.createElementNS(svgNS,"g");
+    if (pr.alt !== 0){
+      var acc = document.createElementNS(svgNS,"text");
+      setAttrs(acc,{x:cx-38,y:cy+15,"font-size":"54","font-weight":"bold","font-family":"'Segoe UI Symbol',serif",fill:"#0f172a"});
+      acc.textContent = pr.alt===1 ? "\u266F" : "\u266D";
+      g.appendChild(acc);
+    }
+    var head = document.createElementNS(svgNS,"ellipse");
+    setAttrs(head,{cx:cx,cy:cy,rx:13.5,ry:10.2,fill:"#0f172a",transform:"rotate(-18 "+cx+" "+cy+")"});
+    g.appendChild(head);
+    var stemUp = off <= 3;
+    var xi = stemUp ? cx+12.7 : cx-12.7;
+    var y2 = stemUp ? cy-58 : cy+58;
+    var stem = document.createElementNS(svgNS,"line");
+    setAttrs(stem,{x1:xi,y1:cy,x2:xi,y2:y2,stroke:"#0f172a","stroke-width":"3"});
+    g.appendChild(stem);
+    svg.appendChild(g);
+  }
+  function addLedger(svg,y){
+    // 線長 = 音符寬度的 135%（兩側各突出 35% 符頭寬度）
+    var l = document.createElementNS(svgNS,"line");
+    setAttrs(l,{x1:177,y1:y,x2:223,y2:y,stroke:"#0f172a","stroke-width":"2.4"});
+    svg.appendChild(l);
+  }
+
+  // ---------- 直笛指法圖 ----------
+  // 8 格 = 0(拇指背孔,左手) + 1,2,3(左手) + 4,5(右手) + 6,7(右手，各為兩小孔的雙孔)
+  function drawFingering(pitch){
+    var f = NOTES[pitch].fing; // 8 chars
+    var svg = document.createElementNS(svgNS,"svg");
+    setAttrs(svg,{id:"fingSvg",viewBox:"0 0 210 300"});
+    var body = document.createElementNS(svgNS,"rect");
+    setAttrs(body,{x:88,y:14,width:24,height:282,rx:12,fill:"#94a3b8"});
+    svg.appendChild(body);
+    var mouth = document.createElementNS(svgNS,"circle");
+    setAttrs(mouth,{cx:100,cy:22,r:9,fill:"#64748b"});
+    svg.appendChild(mouth);
+
+    function setState(c,x,y,r){
+      if (c==="●" || c==="○"){
+        var circ = document.createElementNS(svgNS,"circle");
+        setAttrs(circ,{cx:x,cy:y,r:r,fill:c==="●"?"#0f172a":"#ffffff",stroke:"#0f172a","stroke-width":"2.4"});
+        svg.appendChild(circ);
+      } else if (c==="◐"){
+        var w = document.createElementNS(svgNS,"circle");
+        setAttrs(w,{cx:x,cy:y,r:r,fill:"#ffffff",stroke:"#0f172a","stroke-width":"2.4"});
+        svg.appendChild(w);
+        var half = document.createElementNS(svgNS,"path");
+        setAttrs(half,{d:"M "+(x-r)+" "+y+" a "+r+" "+r+" 0 0 1 "+(2*r)+" 0 z",fill:"#0f172a"});
+        svg.appendChild(half);
+      }
+    }
+    // 雙孔（6 或 7）：外圈＋內部直列兩個小孔
+    function doubleHole(c,x,y){
+      var ring = document.createElementNS(svgNS,"circle");
+      setAttrs(ring,{cx:x,cy:y,r:13,fill:c==="○"?"#ffffff":"none",stroke:"#0f172a","stroke-width":"2.4"});
+      svg.appendChild(ring);
+      [+7,-7].forEach(function(dy){
+        var dot = document.createElementNS(svgNS,"circle");
+        setAttrs(dot,{cx:x,cy:y+dy,r:4.5,fill:c==="●"?"#0f172a":"#ffffff",stroke:"#0f172a","stroke-width":"2"});
+        svg.appendChild(dot);
+      });
+    }
+    function lbl(x,y,txt,size,color){
+      var t = document.createElementNS(svgNS,"text");
+      setAttrs(t,{x:x,y:y,"font-size":size||"14","font-family":"'Microsoft JhengHei',sans-serif",
+        fill:color||"#0f172a","font-weight":"bold"});
+      t.textContent = txt;
+      svg.appendChild(t);
+    }
+    // 小箭頭：arrow(x1,y1,x2,y2)，箭頭在 x2，只指向需要按住的孔
+    function arrow(x1,y1,x2,y2){
+      var line = document.createElementNS(svgNS,"line");
+      setAttrs(line,{x1:x1,y1:y1,x2:x2-((x2>x1)?7:-7),y2:y2,stroke:"#b45309","stroke-width":"3"});
+      svg.appendChild(line);
+      var head2 = document.createElementNS(svgNS,"polygon");
+      var dir = x2>x1 ? 1 : -1;
+      setAttrs(head2,{points:x2+","+y2+" "+(x2-6*dir)+","+(y2-4.5)+" "+(x2-6*dir)+","+(y2+4.5),fill:"#b45309"});
+      svg.appendChild(head2);
+    }
+
+    // 孔的位置：0~7 等間距 34px
+    var H0Y = 40;
+    var HY = {0:H0Y, 1:H0Y+34, 2:H0Y+68, 3:H0Y+102, 4:H0Y+136, 5:H0Y+170, 6:H0Y+204, 7:H0Y+238}; // 40,74,108,142,176,210,244,278
+
+    // 孔號 0～3：寫在圖示左邊靠近笛子（孔號 4～7：寫在箭頭右邊、笛身左側）
+    var NUM_X = 68;
+
+    // 背面孔 0（左手拇指）：黑點放圖示右側，上方加小字「背面」
+    if (f[0]==="◐"){
+      var hintT = document.createElementNS(svgNS,"text");
+      setAttrs(hintT,{x:150,y:26,"font-size":"13",fill:"#b45309","font-weight":"bold"});
+      hintT.textContent = "半開!";
+      svg.appendChild(hintT);
+    }
+    lbl(120, 22, "背面", "12", "#64748b");
+    setState(f[0], 130, HY[0], 11);
+    if (f[0]==="●") arrow(196, HY[0], 148, HY[0]);
+    lbl(NUM_X, HY[0]+5, "0", "15", f[0]==="●"?"#0f172a":"#94a3b8");
+
+    // 【左手】在圖示右側、與孔 1 同高：1,2,3 箭頭由右向左指向按孔
+    lbl(160, HY[1]+5, "左手", "16", "#b45309");
+    setState(f[1], 100, HY[1], 11);
+    if (f[1]==="●") arrow(148, HY[1], 116, HY[1]);
+    setState(f[2], 100, HY[2], 11);
+    if (f[2]==="●") arrow(148, HY[2], 116, HY[2]);
+    setState(f[3], 100, HY[3], 11);
+    if (f[3]==="●") arrow(148, HY[3], 116, HY[3]);
+    lbl(NUM_X, HY[1]+5, "1", "14"); lbl(NUM_X, HY[2]+5, "2", "14"); lbl(NUM_X, HY[3]+5, "3", "14");
+
+    // 「右手」字樣在 4 旁邊箭頭的上方；4,5,6,7 箭頭由左向右指向按孔，孔號寫在箭頭右邊
+    lbl(24, HY[4]-18, "右手", "16", "#b45309");
+    setState(f[4], 100, HY[4], 11);
+    if (f[4]==="●") arrow(20, HY[4], 58, HY[4]);
+    setState(f[5], 100, HY[5], 11);
+    if (f[5]==="●") arrow(20, HY[5], 58, HY[5]);
+    // 6、7：雙孔直列（各為外圈＋兩小孔）
+    doubleHole(f[6], 100, HY[6]);
+    if (f[6]==="●") arrow(20, HY[6], 58, HY[6]);
+    doubleHole(f[7], 100, HY[7]);
+    if (f[7]==="●") arrow(20, HY[7], 58, HY[7]);
+    lbl(NUM_X, HY[4]+5, "4", "14"); lbl(NUM_X, HY[5]+5, "5", "14"); lbl(NUM_X, HY[6]+5, "6", "14"); lbl(NUM_X, HY[7]+5, "7", "14");
+    return svg;
+  }
+
+  function fingDigits(pitch){
+    var f = NOTES[pitch].fing, out = [];
+    for (var i=0;i<f.length;i++){
+      if (f[i]==="●") out.push(String(i));
+      else if (f[i]==="◐") out.push(String(i)+"半");
+    }
+    return out.length ? out.join(" ") : "全開";
+  }
+  function speakNote(pitch){
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance("這個音是 " + NOTES[pitch].sol + "，指法 " + fingDigits(pitch));
+      u.lang = "zh-TW"; u.rate = 0.9; u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch(e){}
+  }
+  function showFingering(pitch){
+    var box = $("fingBox");
+    box.innerHTML = "";
+    var t = document.createElement("div");
+    t.id = "fingTitle";
+    t.textContent = "直笛指法提示（"+NOTES[pitch].name+" / "+NOTES[pitch].sol+"）";
+    box.appendChild(t);
+    box.appendChild(drawFingering(pitch));
+    var dg = document.createElement("div");
+    dg.id = "fingDigits";
+    dg.textContent = "指法：" + fingDigits(pitch);
+    box.appendChild(dg);
+    var note = document.createElement("div");
+    note.textContent = "● 按住孔　○ 放開　◐ 拇指半開　0 背面拇指孔（左手）／箭頭指向需按住的孔";
+    box.appendChild(note);
+    speakNote(pitch);
+  }
+
+  // ---------- 資料（分版本）----------
+  function loadLocalRecs(){
+    try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ return {}; }
+  }
+  function loadRecs(){
+    if (serverRecs) return serverRecs;
+    return loadLocalRecs();
+  }
+  function postResult(id, adjMs, fails){
+    var recs = loadRecs();
+    var k = mode==="simple" ? "simple" : "normal";
+    var r = recs[id] && recs[id][k];
+    var body = { game:GAME, id:id, version:k, time:adjMs, score:fails, tries:(r && r.tries) || 1 };
+    fetch(API+"submit",{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) }).catch(function(){});
+  }
+  function saveRec(id, adjMs, fails){
+    var recs = loadLocalRecs();
+    if (!recs[id]) recs[id] = {};
+    var k = mode==="simple" ? "s" : "n";
+    if (!recs[id][k]) recs[id][k] = { tries:0, best:Infinity };
+    recs[id][k].tries++;
+    if (adjMs < recs[id][k].best) { recs[id][k].best = adjMs; recs[id][k].fails = fails; }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(recs)); } catch(e){}
+    postResult(id, adjMs, fails);
+  }
+
+  // ---------- 遊戲 ----------
+  var order=[], idx=0, passed=0, fails=0, sumPassMs=0, locked=false;
+  var qStart=0, qTimer=null, hintTimer=null, answered=false, finished=false;
+  var paused=false, elapsedMs=0, pendHint=null, pendTimeout=null, refToneTimer=null;
+  var myId = "", isGuest = false;
+
+  var mode = "normal";
+  $("mNormal").onclick = function(){ mode="normal"; $("mNormal").classList.add("on"); $("mSimple").classList.remove("on"); };
+  $("mSimple").onclick = function(){ mode="simple"; $("mSimple").classList.add("on"); $("mNormal").classList.remove("on"); };
+
+  // 自動出題：不用按「下一題」，按通過或 3 秒笛聲結束後自動進入下一題
+  var autoMode = false, autoTimer = null;
+  $("autoBtn").onclick = function(){
+    autoMode = !autoMode;
+    if (!autoMode && autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    $("autoBtn").textContent = autoMode ? "🎵 自動出題：開" : "🎵 自動出題：關";
+    $("autoBtn").style.background = autoMode ? "#22c55e" : "";
+    $("autoBtn").style.color = autoMode ? "#fff" : "";
+  };
+  function scheduleAutoNext(ms){
+    if (!autoMode) return;
+    if (autoTimer) clearTimeout(autoTimer);
+    autoTimer = setTimeout(function(){ autoTimer = null; if (finished) return; $("nextQ").click(); }, ms);
+  }
+
+  function clearQTimers(){ clearInterval(qTimer); clearTimeout(hintTimer); clearTimeout(refToneTimer); clearInterval(preT); }
+
+  // ---------- 預備倒數（3-2-1 後才出題）----------
+  var preT = null;
+  function beep(f){
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.18);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+0.2);
+    } catch(e){}
+  }
+  function withCountdown(cb){
+    stopTone();
+    var n = 3;
+    $("preNum").textContent = n;
+    $("preCount").classList.remove("hidden");
+    refToneUntil = Date.now() + 3600;   // 倒數期間不收音判定
+    matchCount = 0; prevDetected = 0;
+    beep(660);
+    clearInterval(preT);
+    preT = setInterval(function(){
+      n--;
+      if (n > 0){ $("preNum").textContent = n; beep(660); }
+      else {
+        clearInterval(preT); preT = null;
+        $("preCount").classList.add("hidden");
+        beep(990);
+        cb();
+      }
+    }, 1000);
+  }
+
+  function start(){
+    var pool = mode==="simple" ? SIMPLE_ : NORMAL_;
+    order = shuffle(pool.slice());
+    idx = 0; passed = 0; fails = 0; sumPassMs = 0;
+    finished = false;
+    $("scoreNow").textContent = "0"; $("failNow").textContent = "0";
+    $("sumTime").textContent = "0.0 秒";
+    $("qTotal").textContent = order.length;
+    withCountdown(show);
+  }
+
+  function show(){
+    answered = false; locked = false;
+    clearQTimers();
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    paused = false;
+    $("pauseBtn").textContent = "⏸ 暫停";
+    $("pauseBtn").style.background = "";
+    $("pauseBtn").style.color = "";
+    $("solfaHint").textContent = "";
+    var p = order[idx];
+    drawStaff(p);
+    $("qNum").textContent = idx+1;
+    $("qFeedback").textContent = ""; $("qFeedback").className = "";
+    $("nextQ").style.display = "none";
+    var box = $("fingBox");
+    box.innerHTML = '<div class="hint" id="fingHint">5 秒內吹對並按「通過」！</div>';
+    var cf = $("countFill");
+    var bar = $("countBar");
+    bar.innerHTML = '<div id="countFill"></div>';
+    cf = $("countFill");
+    cf.classList.remove("danger","warn");
+    void cf.offsetWidth;
+    cf.style.transition = "width 5s linear";
+    requestAnimationFrame(function(){ cf.style.width = "0"; });
+    // 出題時先播出該音 0.3 秒，當作正確音的參考值
+    playTone(p);
+    refToneTimer = setTimeout(function(){ refToneUntil = 0; stopTone(); }, 300);
+    refToneUntil = Date.now() + MIC.judgeDelay;   // 判定延後開始（避開參考音與殘響）
+    // 第 2 秒時顯示唱名提示
+    pendHint = function(){
+      $("solfaHint").textContent = "唱名："+NOTES[p].sol;
+      cf.classList.add("warn");
+    };
+    pendTimeout = function(){
+      if (answered) return;
+      answered = true; locked = true;
+      fails++;
+      $("failNow").textContent = fails;
+      $("passBtn").disabled = true;
+      cf.classList.add("danger");
+      // 五秒吹奏錯誤：計時條暫停並凍結在 0
+      cf.style.transition = "none";
+      cf.style.width = "0";
+      showFingering(p);
+      playTone(p);   // 一起發出該音正確的音
+      var fb = $("qFeedback");
+      fb.textContent = "⏰ 超過 5 秒！失誤 1 次（計分 +10 秒）";
+      fb.className = "no";
+      $("nextQ").style.display = "inline-block";
+      $("nextQ").textContent = idx === order.length-1 ? "看結果 →" : "下一題 →";
+      scheduleAutoNext(3000);  // 自動出題：失誤等 3 秒笛聲結束再進下一題
+    };
+    $("passBtn").disabled = false;
+    qStart = Date.now();
+    hintTimer = setTimeout(pendHint, 2000);
+    qTimer = setTimeout(pendTimeout, LIMIT);
+  }
+
+  // ---------- 暫停 / 重新開始 / 回到首頁 ----------
+  $("pauseBtn").onclick = function(){
+    if (finished || answered || locked) return;
+    if (!paused){
+      paused = true;
+      clearQTimers();
+      stopTone(); refToneUntil = 0;   // 暫停時也停掉參考音
+      elapsedMs = Date.now() - qStart;   // 已過時間
+      var remain = LIMIT - elapsedMs;
+      var cf = $("countFill");
+      cf.style.transition = "none";
+      cf.style.width = (remain/LIMIT*100)+"%";  // 凍結倒數條
+      $("passBtn").disabled = true;
+      $("pauseBtn").textContent = "▶ 繼續";
+      $("pauseBtn").style.background = "#22c55e";
+      $("pauseBtn").style.color = "#fff";
+    } else {
+    paused = false;
+    matchCount = 0; prevDetected = 0;   // 每題重新累計收音判定
+      var remain = LIMIT - elapsedMs;
+      qStart = Date.now() - elapsedMs;   // 續跑：反應時間從原點繼續算
+      qTimer = setTimeout(pendTimeout, remain);
+      if (elapsedMs < 2000) hintTimer = setTimeout(pendHint, 2000-elapsedMs);
+      else pendHint();
+      var cf = $("countFill");
+      cf.style.transition = "width "+(remain/1000)+"s linear";
+      requestAnimationFrame(function(){ cf.style.width = "0"; });
+      $("passBtn").disabled = false;
+      $("pauseBtn").textContent = "⏸ 暫停";
+      $("pauseBtn").style.background = "";
+      $("pauseBtn").style.color = "";
+    }
+  };
+
+  $("passBtn").onclick = function(){
+    if (locked || answered) return;
+    answered = true; locked = true;
+    clearQTimers();
+    var rt = Date.now() - qStart;
+    sumPassMs += rt; passed++;
+    $("scoreNow").textContent = passed;
+    $("sumTime").textContent = (sumPassMs/1000).toFixed(1)+" 秒";
+    $("qFeedback").textContent = "✔ 通過！反應時間 "+(rt/1000).toFixed(1)+" 秒";
+    $("qFeedback").className = "ok";
+    $("nextQ").style.display = "inline-block";
+    $("nextQ").textContent = idx === order.length-1 ? "看結果 →" : "下一題 →";
+    scheduleAutoNext(800);  // 自動出題：答對很快就能進下一題
+  };
+
+  $("nextQ").onclick = function(){
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    stopTone();
+    idx++;
+    if (idx >= order.length) finish(); else show();
+  };
+  // 停止一切遊戲計時與音效（回到首頁／換人時用，避免自動出題繼續跑題）
+  function stopGameAll(){
+    stopTone();
+    clearQTimers();
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    $("preCount").classList.add("hidden");
+    paused = false;
+    refToneUntil = 0;
+    finished = true;
+  }
+
+  $("restartGame").onclick = function(){
+    stopGameAll();
+    finished = false;
+    if (order.length===0) return;
+    $("result").classList.add("hidden");
+    $("records").classList.add("hidden");
+    $("admin").classList.add("hidden");
+    $("card").classList.remove("hidden");
+    $("statsBar").classList.remove("hidden");
+    start();
+    $("card").scrollIntoView({behavior:"smooth"});
+  };
+
+  // 遊戲結束：回到首頁
+  $("endGame").onclick = function(){
+    micOff();
+    stopGameAll();
+    $("card").classList.add("hidden");
+    $("records").classList.add("hidden");
+    $("admin").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("statsBar").classList.add("hidden");
+    $("countBar").innerHTML = '<div id="countFill"></div>';
+    $("login").classList.remove("hidden");
+    $("idInput").value = ""; $("clsInfo").textContent = "";
+  };
+
+  // ---------- 音效（超過 5 秒顯示指法時，一起發出該音的長音：直笛音色，持續 3 秒或按下一題就停）----------
+  var audioCtx = null;
+  var FREQ = { "C4":261.63,"D4":293.66,"E4":329.63,"F4":349.23,"G4":392.0,"A4":440.0,"B4":493.88,
+               "C5":523.25,"D5":587.33,"Bb4":466.16,"F#4":369.99,"E5":659.26,"F5":698.46 };
+  function ensureAudio(){
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch(e){}
+  }
+  var liveTone = null;
+  function stopTone(){
+    if (!liveTone) return;
+    try {
+      if (audioCtx){
+        var now = audioCtx.currentTime;
+        liveTone.g.gain.cancelScheduledValues(now);
+        liveTone.g.gain.setTargetAtTime(0.0001, now, 0.03);
+        liveTone.o1.stop(now+0.15); liveTone.o2.stop(now+0.15);
+      }
+    } catch(e){}
+    liveTone = null;
+  }
+  function playTone(pitch){
+    stopTone();
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      var f = FREQ[pitch] || 440;
+      var t0 = audioCtx.currentTime;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.45, t0+0.06);   // 長音藍南維持
+      // 3 秒後自然結束
+      g.gain.setValueAtTime(0.45, t0+2.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+3.0);
+      var o1 = audioCtx.createOscillator();  // 主音
+      o1.type = "sine"; o1.frequency.value = f;
+      var o2 = audioCtx.createOscillator();  // 直笛高次泛音
+      o2.type = "sine"; o2.frequency.value = f*2;
+      var g2 = audioCtx.createGain(); g2.gain.value = 0.16;
+      // 輕微顰音，更像直笛吹奏
+      var lfo = audioCtx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 5.5;
+      var lg = audioCtx.createGain(); lg.gain.value = f*0.008;
+      lfo.connect(lg); lg.connect(o1.frequency);
+      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(audioCtx.destination);
+      o1.start(t0); o2.start(t0); lfo.start(t0);
+      o1.stop(t0+3.1); o2.stop(t0+3.1); lfo.stop(t0+3.1);
+      liveTone = { o1:o1, o2:o2, g:g };
+    } catch(e){}
+  }
+  // 在任何使用者點擊時就準備好音效（避免瀏覽器自動播放限制）
+  document.addEventListener("click", ensureAudio, { once:true });
+
+  function fmtAdj(ms){ return (ms/1000).toFixed(1)+" 秒"; }
+
+  function finish(){
+    finished = true;
+    stopTone();
+    clearQTimers();
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    var adj = sumPassMs + fails*PENALTY*1000;
+    $("card").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    $("statsBar").classList.add("hidden");  // 結果頁不需要 暫停/重新開始/回到首頁
+    var adjInfo = "";
+    if (isGuest){
+      $("triesVal").textContent = "—";
+      $("bestVal").textContent = "—";
+      adjInfo = "<div class='guestNotice'>⚠️ 訪客模式：本次成績<b>不會儲存</b>，也不會出現在共用成績中。</div>";
+    } else {
+      saveRec(myId, adj, fails);
+      var rec = loadLocalRecs()[myId];
+      var myRec = rec ? (rec[mode==="simple"?"s":"n"] || rec) : null;
+      if (myRec){ $("triesVal").textContent = myRec.tries||1; $("bestVal").textContent = fmtAdj(myRec.best); }
+    }
+    $("passVal").textContent = passed+" / "+order.length;
+    $("failVal").textContent = fails;
+    $("failBox").className = "stat "+(fails===0?"good":"bad");
+    $("sumVal").textContent = (sumPassMs/1000).toFixed(1)+" 秒";
+    $("finalScore").textContent = fmtAdj(adj);
+    $("adjInfo").innerHTML = adjInfo +
+      "版本："+(mode==="simple"?"初階版":"進階版")+
+      "　／　計分＝及格反應時間總計 "+(sumPassMs/1000).toFixed(1)+" 秒"+(fails>0?("＋失誤 "+fails+" 次 × 10 秒"):"，零失誤！")+
+      "　／　最高紀錄以計分時間最短為準";
+    $("result").scrollIntoView({behavior:"smooth"});
+  }
+
+  $("btnAgain").onclick = function(){
+    $("result").classList.add("hidden");
+    $("card").classList.remove("hidden");
+    $("statsBar").classList.remove("hidden");  // 讓 暫停/重新開始/回到首頁 回來
+    start();
+  };
+  // ---------- 麥克風收音判定（偵測到正確笛音即自動通過）----------
+  var micOn = false, micStream = null, analyser = null, micLoop = null, micReq = false;
+  var matchCount = 0, micPreferred = false, micTestLoop = null, micMaxLevel = 0;
+  function setMicBtn(on){
+    $("micBtn").textContent = on ? "🎤 收音判定：開" : "🎤 收音判定：關";
+    $("micBtn").style.background = on ? "#22c55e" : "";
+    $("micBtn").style.color = on ? "#fff" : "";
+  }
+  $("micBtn").onclick = function(){ if (micOn) micOff(); else enableMic(); };
+  function enableMic(afterOk){
+    if (micOn){ if (afterOk) afterOk(true); return; }
+    if (micReq) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      $("idError").textContent = "此瀏覽器不支援收音判定";
+      if (afterOk) afterOk(false);
+      return;
+    }
+    micReq = true;
+    navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } })
+      .then(function(stream){
+        micReq = false;
+        micOff();  // 清掉舊的串流與計時，避免重複判定迴圈
+        micStream = stream;
+        ensureAudio();  // 借用 audioCtx
+        var src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 8192;   // 加長分析窗（約 170ms），低音 C/D/E 更容易判讀
+        src.connect(analyser);
+        micOn = true;
+        matchCount = 0;
+        setMicBtn(true);
+        micLoop = setInterval(micCheck, 80);
+        if (afterOk) afterOk(true);
+      })
+      .catch(function(){ micReq = false; $("idError").textContent = "無法開啟麥克風（請允許權限）"; if (afterOk) afterOk(false); });
+  }
+  function micOff(){
+    micOn = false;
+    clearInterval(micLoop);
+    if (micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+    setMicBtn(false);
+  }
+  // ---- 收音判定核心（可調參數 MIC）----
+  // rmsFloor : 環境音量門檻（低於此視為沒吹）
+  // corrMin  : 自相關係數門檻（越低越容易過、越高越嚴）
+  // scanLo/Hi: 只搜尋目標音 ±35 音分（約 ±2%）的頻率，避免環境雜音誤判
+  // need     : 需連續幾次（每次約 80ms）成正確且穩定的音才判通過
+  // judgeDelay: 出題後幾毫秒才開始判定（喇叭參考音＋殘響結束後）
+  // noDecay  : 音量後半需 ≥ 前半×此值（防止把喇叭參考音的衰減尾音當成吹奏）
+  var MIC = { rmsFloor:0.01, corrMin:0.84, scanLo:0.965, scanHi:1.035, need:4, stablePct:0.05,
+              judgeDelay:800, noDecay:0.9, octLo:1.9, octHi:2.1 };
+  var micBuf = null, refToneUntil = 0, prevDetected = 0;
+
+  // ---------- 開啟時：麥克風偵測與連線測試彈窗 ----------
+  (function micGate(){
+    var gate = $("micGate"), status = $("micGateStatus");
+    var testBtn = $("micTestBtn"), doneBtn = $("micDoneBtn"), skipBtn = $("micSkipBtn"), meter = $("micMeter");
+    function closeGate(){ gate.classList.add("hidden"); clearInterval(micTestLoop); micTestLoop = null; meter.style.width = "0%"; }
+    function refreshDevices(){
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices){
+        status.textContent = "此瀏覽器不支援麥克風偵測，仍可遊玩（手動按「通過」）。";
+        testBtn.classList.add("hidden");
+        return;
+      }
+      navigator.mediaDevices.enumerateDevices().then(function(devs){
+        var mics = devs.filter(function(d){ return d.kind === "audioinput"; });
+        if (!mics.length){
+          status.textContent = "未偵測到麥克風裝置。可略過，改用「通過」按鈕手動判定。";
+          testBtn.classList.add("hidden");
+          doneBtn.classList.add("hidden");
+        } else {
+          var name = (mics[0].label) ? mics[0].label : "音訊輸入裝置";
+          status.innerHTML = "偵測到麥克風：" + name + "<br>請按下方按鈕允許並測試連線。";
+          testBtn.classList.remove("hidden");
+        }
+      }).catch(function(){});
+    }
+    testBtn.onclick = function(){
+      status.textContent = "正在開啟麥克風，請在瀏覽器提示按「允許」…";
+      enableMic(function(ok){
+        if (!ok){
+          status.textContent = "⚠️ 無法開啟麥克風（權限被拒或沒有裝置）。可略過，改用「通過」按鈕。";
+          return;
+        }
+        micMaxLevel = 0;
+        status.textContent = "🎤 請對著麥克風吹氣或說話，測試收音…";
+        testBtn.classList.add("hidden");
+        doneBtn.classList.remove("hidden");
+        clearInterval(micTestLoop);
+        micTestLoop = setInterval(function(){
+          if (!analyser) return;
+          var N = analyser.fftSize;
+          if (!micBuf || micBuf.length !== N) micBuf = new Float32Array(N);
+          analyser.getFloatTimeDomainData(micBuf);
+          var s = 0;
+          for (var i=0;i<N;i++){ s += micBuf[i]*micBuf[i]; }
+          var rms = Math.sqrt(s/N);
+          var pct = Math.min(100, Math.round(rms*900));
+          if (pct > micMaxLevel) micMaxLevel = pct;
+          meter.style.width = pct + "%";
+          if (micMaxLevel >= 8){
+            status.textContent = "✅ 麥克風連線正常！遊戲中會自動偵測吹奏音高並自動通過。";
+          }
+        }, 80);
+      });
+    };
+    doneBtn.onclick = function(){ micPreferred = true; closeGate(); };
+    skipBtn.onclick = function(){ micPreferred = false; micOff(); closeGate(); };
+    refreshDevices();
+  })();
+
+  function micCheck(){
+    if (!micOn || answered || locked || paused) return;
+    if (!order.length || idx >= order.length) return;  // 還沒進入遊戲時不判定
+    if (!analyser) return;
+    ensureAudio();
+    var st = $("micStatus");
+    if (Date.now() < refToneUntil){ st.textContent = "🎤 判定將於出題後 "+(MIC.judgeDelay/1000)+" 秒開始…"; return; }
+    var N = analyser.fftSize;
+    if (!micBuf || micBuf.length !== N) micBuf = new Float32Array(N);
+    analyser.getFloatTimeDomainData(micBuf);
+
+    var sr = audioCtx.sampleRate;
+    var rms = 0, i;
+    var half = N>>1, rms1 = 0, rms2 = 0;
+    for (i=0;i<N;i++){ var w=micBuf[i]*micBuf[i]; rms += w; if (i<half) rms1 += w; else rms2 += w; }
+    rms = Math.sqrt(rms/N); rms1 = Math.sqrt(rms1/half); rms2 = Math.sqrt(rms2/half);
+    if (rms < MIC.rmsFloor){ st.textContent = "🎤 音量不足（請靠近麥克風吹）"; matchCount = 0; prevDetected = 0; return; }
+    // 音量正在快速衰減＝喇叭參考音的殘餘尾音，不算吹奏
+    if (rms2 < rms1*MIC.noDecay){ st.textContent = "🎤 音量衰減中（殘音），不判定"; matchCount = 0; prevDetected = 0; return; }
+
+    var target = FREQ[order[idx]];
+    var best = 0, lag = 0;
+    for (var ratio=MIC.scanLo; ratio<=MIC.scanHi; ratio+=0.01){
+      var L = Math.round(sr/(target*ratio));
+      if (L < 12 || L >= N-12) continue;
+      var sum = 0, e1 = 0, e2 = 0;
+      for (i=0;i<N-L;i++){ var a=micBuf[i], b=micBuf[i+L]; sum += a*b; e1 += a*a; e2 += b*b; }
+      var v = sum/Math.sqrt(e1*e2+1e-12);
+      if (v > best){ best = v; lag = L; }
+    }
+    var fHz = lag ? sr/lag : 0;
+    // 低音時偶爾只偵測到 2 倍頻（八度），也視為該音
+    var isFund = fHz >= target*MIC.scanLo && fHz <= target*MIC.scanHi;
+    var isOct  = fHz >= target*MIC.octLo  && fHz <= target*MIC.octHi;
+    if (best > MIC.corrMin && (isFund || isOct)){
+      // 頻率需穩定（與上次偵測相差 < 4%）才累計，避免雜音瞬間誤判
+      if (prevDetected > 0 && Math.abs(fHz-prevDetected)/prevDetected < MIC.stablePct) matchCount++;
+      else matchCount = 1;
+      prevDetected = fHz;
+      st.textContent = "🎤 聽到 "+fHz.toFixed(0)+" Hz（目標 "+target.toFixed(0)+(isOct?" ×2八度":"")+"）累計 "+matchCount+"/"+MIC.need;
+    } else {
+      matchCount = 0; prevDetected = 0;
+      st.textContent = "🎤 聽到 "+(fHz?fHz.toFixed(0)+" Hz":"…")+"，與目標 "+target.toFixed(0)+" Hz 不符";
+    }
+    if (matchCount >= MIC.need){  // 連續穩定成正確音（約 0.32 秒）
+      matchCount = 0; prevDetected = 0;
+      $("passBtn").click();
+      $("qFeedback").textContent += "（🎤 判定）";
+    }
+  }
+
+  // restart/end 時順手關閉收音循環（讓背景停判）
+  $("btnSwitch").onclick = function(){
+    micOff();
+    stopGameAll();
+    $("result").classList.add("hidden");
+    $("card").classList.add("hidden");
+    $("records").classList.add("hidden");
+    $("admin").classList.add("hidden");
+    $("statsBar").classList.add("hidden");
+    $("countBar").innerHTML = '<div id="countFill"></div>';
+    $("login").classList.remove("hidden");
+    $("idInput").value = ""; $("clsInfo").textContent = "";
+    $("idInput").focus();
+  };
+
+  // ---------- 虛擬數字鍵盤 ----------
+  (function(){
+    var kp = $("keypad");
+    ["1","2","3","4","5","6","7","8","9","0"].forEach(function(d){
+      var b = document.createElement("button");
+      b.textContent = d;
+      b.onclick = function(){
+        var inp = $("idInput");
+        if (inp.value.length < 5){ inp.value += d; inp.dispatchEvent(new Event("input")); }
+      };
+      kp.appendChild(b);
+    });
+    var del = document.createElement("button");
+    del.className = "kdel"; del.textContent = "⌫";
+    del.onclick = function(){
+      var inp = $("idInput");
+      inp.value = inp.value.slice(0,-1);
+      inp.dispatchEvent(new Event("input"));
+    };
+    kp.appendChild(del);
+  })();
+
+  // ---------- 登入 ----------
+  $("idInput").addEventListener("input", function(){
+    this.value = this.value.replace(/\D/g,"").slice(0,5);
+    $("idError").textContent = "";
+    $("clsInfo").textContent = this.value.length===5
+      ? this.value.slice(0,1)+" 年級 "+this.value.slice(2,3)+" 班 "+this.value.slice(3)+" 號" : "";
+  });
+  // 鍵盤輸入 5 位學號後按 Enter 直接開始挑戰
+  $("idInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter" && this.value.length === 5) $("btnStart").click();
+  });
+  $("btnStart").onclick = function(){
+    var v = $("idInput").value;
+    if (!/^\d{5}$/.test(v)) { $("idError").textContent = "請輸入完整的 5 位數字學號"; return; }
+    isGuest = false;
+    myId = v;
+    $("login").classList.add("hidden");
+    $("statsBar").classList.remove("hidden");
+    $("card").classList.remove("hidden");
+    start();
+  };
+  $("btnGuest").onclick = function(){
+    isGuest = true;
+    myId = "";
+    $("login").classList.add("hidden");
+    $("statsBar").classList.remove("hidden");
+    $("card").classList.remove("hidden");
+    start();
+    $("card").scrollIntoView({behavior:"smooth"});
+  };
+
+  // ---------- 締結範圍顏色工具 ----------
+  var GRP_COLORS = ["rgba(253,230,138,.25)","rgba(191,219,254,.25)","rgba(187,247,208,.25)","rgba(254,202,202,.25)","rgba(221,214,254,.25)","rgba(251,207,232,.25)","rgba(252,211,77,.25)","rgba(165,243,252,.25)"];
+  function paintRows(container, entries){
+    var uniques = [];
+    entries.forEach(function(r){ if (uniques.indexOf(r.cls)<0) uniques.push(r.cls); });
+    var colorOf = {};
+    uniques.forEach(function(c,i){ colorOf[c] = GRP_COLORS[i % GRP_COLORS.length]; });
+    return entries.map(function(r){ return { color:colorOf[r.cls], boundary:r.boundary }; });
+  }
+
+  // ---------- 紀錄（進階版/初階版分開存放）----------
+  var recFilter = "class", recSort = "seat", gradeKey = "", clsKey = "", recVer = "normal";
+  // 紀錄版本跟隨最後玩的版本（存 localStorage）
+  try {
+    var savedVer = localStorage.getItem("recVerFingering");
+    if (savedVer === "simple" || savedVer === "normal") recVer = savedVer;
+  } catch(e){}
+  // 從雲端後端載入「所有使用者」的共用成績
+  var sharedNote = "";
+  function fetchSharedRecords(cb){
+    fetch(API+"list?game="+encodeURIComponent(GAME), { method:"GET", cache:"no-store" })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, data:d }; }); })
+      .then(function(o){
+        if (!o.ok || !o.data || !o.data.entries) throw new Error("no data");
+        var recs = {};
+        o.data.entries.forEach(function(e){
+          if (!e.id) return;
+          if (!recs[e.id]) recs[e.id] = {};
+          var k = e.version === "simple" ? "s" : "n";
+          var r = recs[e.id][k] || { tries:0, best:Infinity };
+          var t = Number(e.time) || 0;
+          r.tries = Math.max(r.tries, Number(e.tries) || 1);
+          if (!isFinite(r.best) || t < r.best){ r.best = t; r.fails = Number(e.score) || 0; }
+          recs[e.id][k] = r;
+        });
+        serverRecs = recs;
+        sharedNote = "☁️ 目前顯示雲端共用成績（所有使用者）";
+        if (cb) cb(true);
+      })
+      .catch(function(){
+        serverRecs = null;
+        sharedNote = "⚠️ 無法連線雲端，暫顯示本機成績";
+        if (cb) cb(false);
+      });
+  }
+  function openRecords(){
+    recFilter = "class"; recSort = "seat"; clsKey = ""; gradeKey = "";
+    recVer = mode;   // 開啟紀錄時自動切到目前玩的版本
+    try { localStorage.setItem("recVerFingering", mode); } catch(e){}
+    $("result").classList.add("hidden");
+    $("login").classList.add("hidden");
+    $("card").classList.add("hidden");
+    $("statsBar").classList.add("hidden");
+    $("records").classList.remove("hidden");
+    $("backResult").style.visibility = finished ? "visible" : "hidden";
+    $("recordsSub").textContent = "☁️ 正在載入雲端共用成績…";
+    $("tableBox").innerHTML = ""; $("noData").textContent = "";
+    fetchSharedRecords(function(){ renderRecords(); });
+  }
+  $("btnRecords").onclick = openRecords;
+  $("homeRecords").onclick = openRecords;
+
+  function buildArr(){
+    var mKey = recVer==="simple" ? "s" : "n";
+    var recs = loadRecs(), arr = [];
+    Object.keys(recs).forEach(function(id){
+      var rec = recs[id], r = rec[mKey];
+      if (!r && mKey==="n" && typeof rec.best === "number")
+        r = { tries:rec.tries, best:rec.best, fails:rec.fails||0 };
+      if (!r || typeof r.best !== "number" || !isFinite(r.best)) return;
+      arr.push({ id:id, grade:id.slice(0,1), cls:id.slice(0,3), seat:+id.slice(3), tries:r.tries, best:r.best, fails:r.fails||0 });
+    });
+    return arr;
+  }
+
+  function renderRecords(){
+    var arr = buildArr();
+    $("fClass").classList.toggle("on", recFilter==="class");
+    $("fGrade").classList.toggle("on", recFilter==="grade");
+    $("fSchool").classList.toggle("on", recFilter==="school");
+    $("sSeat").classList.toggle("on", recSort==="seat");
+    $("sScore").classList.toggle("on", recSort==="score");
+    $("rVNormal").classList.toggle("on", recVer==="normal");
+    $("rVSimple").classList.toggle("on", recVer==="simple");
+
+    var sub = (myId ? "目前學號："+myId+"（"+myId.slice(0,1)+" 年級 "+myId.slice(2,3)+" 班 "+myId.slice(3)+" 號）"
+                    : "觀看模式（未填學號）")+"　→ ";
+    sub += (recFilter==="class" ? "顯示同班紀錄" : recFilter==="grade" ? "顯示全年級紀錄" : "顯示全校紀錄");
+    sub += "，"+(recSort==="seat" ? "依座號排序" : "依分數排序（計分時間最短者最佳）");
+    sub += "，"+(recVer==="simple" ? "初階版" : "進階版")+"（同班同色底、深淺交替，粗線分隔）";
+    if (sharedNote) sub += "　"+sharedNote;
+    $("recordsSub").textContent = sub;
+
+    var sel = $("rGradeSel");
+    if (recFilter==="grade" && arr.length>0){
+      var keys = [];
+      arr.forEach(function(r){ if (keys.indexOf(r.grade)<0) keys.push(r.grade); });
+      keys.sort();
+      if (keys.indexOf(gradeKey)<0)
+        gradeKey = (keys.indexOf(myId.slice(0,1))>=0) ? myId.slice(0,1) : keys[0];
+      sel.options.length = 0;
+      keys.forEach(function(k){ sel.add(new Option("年級 "+k, k)); });
+      sel.value = gradeKey;
+      sel.style.visibility = "visible";
+      sel.onchange = function(){ gradeKey = sel.value; renderRecords(); };
+    } else { sel.style.visibility = "hidden"; sel.onchange = null; }
+
+    var clsSel = $("rClsSel");
+    if (recFilter==="class" && arr.length>0){
+      var clses = [];
+      arr.forEach(function(r){ if (clses.indexOf(r.cls)<0) clses.push(r.cls); });
+      clses.sort();
+      if (clses.indexOf(clsKey)<0)
+        clsKey = (clses.indexOf(myId.slice(0,3))>=0) ? myId.slice(0,3) : clses[0];
+      clsSel.options.length = 0;
+      clses.forEach(function(k){ clsSel.add(new Option("班級 "+k, k)); });
+      clsSel.value = clsKey;
+      clsSel.style.visibility = "visible";
+      clsSel.onchange = function(){ clsKey = clsSel.value; renderRecords(); };
+    } else { clsSel.style.visibility = "hidden"; clsSel.onchange = null; }
+
+    if (recFilter==="class") arr = arr.filter(function(r){ return r.cls===clsKey; });
+    else if (recFilter==="grade") arr = arr.filter(function(r){ return r.grade===gradeKey; });
+
+    if (arr.length===0){
+      $("tableBox").innerHTML = "";
+      $("noData").textContent = "此範圍內目前沒有挑戰紀錄。";
+      return;
+    }
+    $("noData").textContent = "";
+    arr.sort(recSort==="seat"
+      ? function(a,b){ return a.seat-b.seat; }
+      : function(a,b){ return a.best-b.best; });
+    var best = Math.min.apply(null, arr.map(function(r){ return r.best; }));
+
+    var colors = [];
+    { var u = []; arr.forEach(function(r){ if (u.indexOf(r.cls)<0) u.push(r.cls); });
+      u.sort(); var colorOf = {};
+      u.forEach(function(c,i){ colorOf[c] = GRP_COLORS[i % GRP_COLORS.length]; });
+      var prev = null;
+      arr.forEach(function(r){
+        var b = prev!==null && prev!==r.cls;
+        colors.push({ c:colorOf[r.cls], b:b });
+        prev = r.cls;
+      });
+    }
+    var h = "<table><tr><th>排名</th><th>學號</th><th>班級</th><th>座號</th><th>最佳成績</th><th>備註（挑戰次數）</th></tr>";
+    arr.forEach(function(r,i){
+      var mine = r.id===myId ? " class='me'" : "";
+      var crown = r.best===best ? " 👑" : "";
+      var style = " style='background:"+colors[i].c+";'";
+      var cls2 = colors[i].b ? " class='boundary'" : "";
+      h += "<tr"+cls2+style+"><td"+mine+">"+(i+1)+crown+"</td><td"+mine+">"+r.id+"</td><td"+mine+">"+r.cls+
+           "</td><td"+mine+">"+String(r.seat).padStart(2,"0")+"</td><td"+mine+">"+fmtAdj(r.best)+
+           "</td><td"+mine+">挑戰 "+r.tries+" 次／最佳紀錄失誤 "+r.fails+" 次</td></tr>";
+    });
+    h += "</table><div style='margin-top:10px;color:#64748b;font-size:14px;'>👑 = 範圍內最佳（計分時間最短）；藍色 = 你的紀錄；同班同色底、深淺交替，粗線為班級分界</div>";
+    $("tableBox").innerHTML = h;
+  }
+  $("fClass").onclick = function(){ recFilter="class"; renderRecords(); };
+  $("fGrade").onclick = function(){ recFilter="grade"; renderRecords(); };
+  $("fSchool").onclick = function(){ recFilter="school"; renderRecords(); };
+  $("sSeat").onclick = function(){ recSort="seat"; renderRecords(); };
+  $("sScore").onclick = function(){ recSort="score"; renderRecords(); };
+  $("rVNormal").onclick = function(){ recVer="normal"; renderRecords(); };
+  $("rVSimple").onclick = function(){ recVer="simple"; renderRecords(); };
+
+  $("backResult").onclick = function(){
+    $("records").classList.add("hidden");
+    $("result").classList.remove("hidden");
+  };
+  $("backHome").onclick = function(){
+    $("records").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("statsBar").classList.add("hidden");
+    $("idInput").value = ""; $("clsInfo").textContent = "";
+    $("countBar").innerHTML = '<div id="countFill"></div>';
+  };
+
+  // ---------- 後台 ----------
+  var aMode = "all", aSort = "seat", aKey = "", importMode = "merge";
+  function adminFetch(action, extra){
+    var body = { action:action, password:adminPwd, game:GAME };
+    Object.keys(extra||{}).forEach(function(k){ body[k] = extra[k]; });
+    return fetch(API+"admin",{ method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(d){ return { res:r, data:d }; }); });
+  }
+  function loadAdminFromServer(){
+    return adminFetch("list").then(function(o){
+      if (!o.res.ok) return;
+      adminEntries = o.data.entries || [];
+      var recs = {};
+      adminEntries.forEach(function(e){
+        if (!e.id) return;
+        if (!recs[e.id]) recs[e.id] = {};
+        var k = e.version === "simple" ? "s" : "n";
+        if (!recs[e.id][k]) recs[e.id][k] = { tries:0, best:Infinity };
+        var r = recs[e.id][k];
+        r.tries = Math.max(r.tries, Number(e.tries) || 1);
+        var t = Number(e.time) || 0;
+        if (!isFinite(r.best) || t < r.best){ r.best = t; r.fails = Number(e.score) || 0; }
+      });
+      serverRecs = recs;
+      renderAdmin();
+    });
+  }
+  function openAdmin(){
+    serverRecs = null; adminEntries = []; adminPwd = "";
+    $("login").classList.add("hidden");
+    $("records").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("card").classList.add("hidden");
+    $("statsBar").classList.add("hidden");
+    $("admin").classList.remove("hidden");
+    $("admGate").classList.remove("hidden");
+    $("admPanel").classList.add("hidden");
+    $("admPwd").value = ""; $("admMsg").textContent = "";
+  }
+  $("homeAdmin").onclick = openAdmin;
+  $("recAdmin").onclick = openAdmin;
+  $("admEnter").onclick = function(){
+    adminPwd = $("admPwd").value;
+    if (!adminPwd){
+      $("admMsg").style.color = "#b91c1c";
+      $("admMsg").textContent = "✘ 請輸入密碼";
+      return;
+    }
+    $("admMsg").style.color = "#64748b";
+    $("admMsg").textContent = "驗證中…";
+    adminFetch("check").then(function(o){
+      if (!o.res.ok || !o.data.ok){
+        $("admMsg").style.color = "#b91c1c";
+        $("admMsg").textContent = "✘ "+(o.data.error || "密碼錯誤，請重新輸入");
+        return;
+      }
+      $("admGate").classList.add("hidden");
+      $("admPanel").classList.remove("hidden");
+      aMode="all"; aSort="seat"; aKey="";
+      loadAdminFromServer().catch(function(){
+        $("admMsg").style.color = "#b91c1c";
+        $("admMsg").textContent = "✘ 讀取後端紀錄失敗";
+      });
+    }).catch(function(){
+      $("admMsg").style.color = "#b91c1c";
+      $("admMsg").textContent = "✘ 連線失敗";
+    });
+  };
+  $("aBack").onclick = function(){
+    serverRecs = null; adminEntries = []; adminPwd = "";
+    $("admin").classList.add("hidden");
+    $("login").classList.remove("hidden");
+  };
+  $("aAll").onclick = function(){ aMode="all"; aKey=""; renderAdmin(); };
+  $("aGrade").onclick = function(){ aMode="grade"; aKey=""; renderAdmin(); };
+  $("aClass").onclick = function(){ aMode="class"; aKey=""; renderAdmin(); };
+  $("aSeat").onclick = function(){ aSort="seat"; renderAdmin(); };
+  $("aScore").onclick = function(){ aSort="score"; renderAdmin(); };
+
+  $("btnExport").onclick = function(){
+    var recs = loadRecs();
+    var payload = { game:GAME, exportedAt:new Date().toISOString(), records:recs };
+    var blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "recorder-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    $("backupMsg").style.color = "#15803d";
+    $("backupMsg").textContent = "✔ 已匯出 "+Object.keys(recs).length+" 位學生的紀錄。";
+  };
+  $("btnImportMerge").onclick = function(){ importMode="merge"; $("backupFile").value=""; $("backupFile").click(); };
+  $("btnImportReplace").onclick = function(){ importMode="replace"; $("backupFile").value=""; $("backupFile").click(); };
+  $("backupFile").onchange = function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var msg = $("backupMsg");
+      var data;
+      try { data = JSON.parse(reader.result); }
+      catch(e){ msg.style.color="#b91c1c"; msg.textContent="✘ 檔案不是有效的 JSON 備份檔"; return; }
+      var raw = (data && data.records) ? data.records : data;
+      if (!raw || typeof raw!=="object" || Array.isArray(raw)){ msg.style.color="#b91c1c"; msg.textContent="✘ 備份檔格式不正確"; return; }
+      if (importMode==="replace" && !confirm("確定覆蓋？目前 "+Object.keys(loadRecs()).length+" 位學生的後端紀錄會被備份檔取代。")) return;
+      msg.style.color="#64748b";
+      msg.textContent="正在匯入後端…";
+      adminFetch("import",{ records:raw, mode:importMode }).then(function(o){
+        if (!o.res.ok) throw new Error(o.data.error || "import failed");
+        msg.style.color="#15803d";
+        msg.textContent="✔ "+(importMode==="replace"?"已覆蓋":"已合併")+"，已寫入 "+o.data.imported+" 筆後端紀錄。";
+        return loadAdminFromServer();
+      }).catch(function(e){
+        msg.style.color="#b91c1c";
+        msg.textContent="✘ 匯入失敗："+(e.message || "請確認已登入後台且網路正常");
+      });
+    };
+    reader.readAsText(f, "utf-8");
+  };
+
+  function renderAdmin(){
+    var recs = loadRecs(), arr = [];
+    Object.keys(recs).forEach(function(id){
+      var rec = recs[id];
+      [["n","進階版"],["s","初階版"]].forEach(function(mp){
+        var r = rec[mp[0]];
+        if (!r && mp[0]==="n" && typeof rec.best === "number")
+          r = { tries:rec.tries, best:rec.best, fails:rec.fails||0 };
+        if (!r || typeof r.best !== "number" || !isFinite(r.best)) return;
+        arr.push({ id:id, grade:id.slice(0,1), cls:id.slice(0,3), seat:+id.slice(3),
+                   ver:mp[1], tries:r.tries, best:r.best, fails:r.fails||0 });
+      });
+    });
+    $("aAll").classList.toggle("on", aMode==="all");
+    $("aGrade").classList.toggle("on", aMode==="grade");
+    $("aClass").classList.toggle("on", aMode==="class");
+    $("aSeat").classList.toggle("on", aSort==="seat");
+    $("aScore").classList.toggle("on", aSort==="score");
+
+    var sel = $("aClsSel");
+    if (aMode!=="all" && arr.length>0){
+      var keys = [];
+      arr.forEach(function(r){
+        var k = aMode==="grade" ? r.grade : r.cls;
+        if (keys.indexOf(k)<0) keys.push(k);
+      });
+      keys.sort();
+      sel.options.length = 0;
+      keys.forEach(function(k){
+        sel.add(new Option(aMode==="grade" ? ("年級 "+k) : ("班級 "+k), k));
+      });
+      if (keys.indexOf(aKey)<0) aKey = keys[0];
+      sel.value = aKey;
+      sel.style.display = "inline-block";
+      sel.onchange = function(){ aKey = sel.value; renderAdmin(); };
+      arr = arr.filter(function(r){ return aMode==="grade" ? r.grade===aKey : r.cls===aKey; });
+    } else { sel.style.display = "none"; }
+
+    if (arr.length===0){ $("aTableBox").innerHTML=""; $("aNoData").textContent="目前沒有任何挑戰資料。"; return; }
+    $("aNoData").textContent = "";
+    arr.sort(aSort==="seat" ? function(a,b){ return a.seat-b.seat; } : function(a,b){ return a.best-b.best; });
+
+    var colors2 = [];
+    { var u = []; arr.forEach(function(r){ if (u.indexOf(r.cls)<0) u.push(r.cls); });
+      u.sort(); var colorOf = {};
+      u.forEach(function(c,i){ colorOf[c] = GRP_COLORS[i % GRP_COLORS.length]; });
+      var prev = null;
+      arr.forEach(function(r){
+        var b = prev!==null && prev!==r.cls;
+        colors2.push({ c:colorOf[r.cls], b:b });
+        prev = r.cls;
+      });
+    }
+    var h = "<table><tr><th>學號</th><th>年級</th><th>班級</th><th>座號</th><th>版本</th><th>最佳成績</th><th>備註（挑戰次數）</th><th>刪除</th></tr>";
+    arr.forEach(function(r,i){
+      var style = " style='background:"+colors2[i].c+";'";
+      var cls2 = colors2[i].b ? " class='boundary'" : "";
+      h += "<tr"+cls2+style+"><td>"+r.id+"</td><td>"+r.grade+"</td><td>"+r.cls+"</td><td>"+String(r.seat).padStart(2,"0")+
+           "</td><td>"+r.ver+"</td><td>"+fmtAdj(r.best)+"</td><td>挑戰 "+r.tries+" 次／最佳紀錄失誤 "+r.fails+" 次"+
+           "</td><td><button class='delBtn' style='padding:6px 14px;font-size:15px;border:none;border-radius:8px;background:#ef4444;color:#fff;cursor:pointer;'>刪除</button></td></tr>";
+    });
+    h += "</table>";
+    $("aTableBox").innerHTML = h;
+    var btns = document.querySelectorAll(".delBtn");
+    for (var i=0;i<btns.length;i++){
+      (function(i){
+        btns[i].onclick = function(){
+          if (confirm("確定要刪除學號 "+arr[i].id+"（"+arr[i].ver+"）的紀錄嗎？")){
+            var vk = arr[i].ver==="初階版" ? "simple" : "normal";
+            var keys = adminEntries.filter(function(e){ return e.id===arr[i].id && e.version===vk; })
+                                   .map(function(e){ return e.key; });
+            if (!keys.length){ alert("找不到後端紀錄，請重新整理後再試。"); return; }
+            Promise.all(keys.map(function(key){ return adminFetch("delete",{ key:key }); }))
+              .then(function(results){
+                var failed = results.some(function(o){ return !o.res.ok; });
+                if (failed) throw new Error("delete failed");
+                return loadAdminFromServer();
+              })
+              .catch(function(){ alert("刪除失敗，請確認已登入後台且網路正常。"); });
+          }
+        };
+      })(i);
+    }
+  }
+})();
+</script>
+</body>
+</html>
