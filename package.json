@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "直笛指法挑戰 - 雲端共用成績後端",
   "dependencies": {
-    "@netlify/blobs": "^11.1.12"
+    "@netlify/blobs": "^11.1.12",
+    "@upstash/redis": "^1.34.3"
   }
 }
